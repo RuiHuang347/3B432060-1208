@@ -1,0 +1,2278 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>訂購早餐流程地圖｜BREAKFAST ORDERING FLOW</title>
+  <style>
+    :root {
+      --bg-page: #060f17;
+      --bg-panel: rgba(11, 23, 35, 0.88);
+      --bg-card: #102233;
+      --bg-card-sub: #162e44;
+      --text-main: #f3f7fb;
+      --text-sub: #9fb7cc;
+      --accent: #f59e0b;
+      --accent-hover: #fbbf24;
+      --accent-soft: rgba(245, 158, 11, 0.16);
+      --border-color: rgba(159, 183, 204, 0.24);
+      --ok-color: #34d399;
+      --warn-color: #f87171;
+      --badge-bg: rgba(10, 20, 31, 0.86);
+      --badge-border: rgba(245, 158, 11, 0.55);
+      --shadow-lg: 0 18px 40px rgba(0, 0, 0, 0.45);
+    }
+
+    body.day-mode {
+      --bg-page: #dff1fa;
+      --bg-panel: rgba(255, 255, 255, 0.9);
+      --bg-card: #ffffff;
+      --bg-card-sub: #f2f7fb;
+      --text-main: #182838;
+      --text-sub: #52697d;
+      --accent: #d97706;
+      --accent-hover: #b45309;
+      --accent-soft: rgba(217, 119, 6, 0.12);
+      --border-color: rgba(24, 40, 56, 0.15);
+      --ok-color: #059669;
+      --warn-color: #dc2626;
+      --badge-bg: rgba(255, 255, 255, 0.92);
+      --badge-border: rgba(217, 119, 6, 0.65);
+      --shadow-lg: 0 16px 36px rgba(20, 55, 80, 0.18);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+      background: var(--bg-page);
+      color: var(--text-main);
+      transition: background 0.45s ease, color 0.45s ease;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .app-shell {
+      width: 100%;
+      max-width: 1500px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .top-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 20px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-color);
+      border-radius: 16px;
+      backdrop-filter: blur(10px);
+      box-shadow: var(--shadow-lg);
+    }
+
+    .title-group h1 {
+      font-size: 1.35rem;
+      letter-spacing: 0.04em;
+      font-weight: 700;
+    }
+
+    .title-group .subtitle {
+      font-size: 0.78rem;
+      letter-spacing: 0.16em;
+      color: var(--accent);
+      font-weight: 600;
+      margin-top: 2px;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .tool-btn {
+      appearance: none;
+      border: 1px solid var(--border-color);
+      background: var(--bg-card);
+      color: var(--text-main);
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 0.86rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.15s ease, border-color 0.2s ease, background 0.2s ease;
+    }
+
+    .tool-btn:hover {
+      border-color: var(--accent);
+      transform: translateY(-1px);
+    }
+
+    .tool-btn.active {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+
+    .viewport-wrap {
+      position: relative;
+      width: 100%;
+      height: calc(100vh - 122px);
+      min-height: 540px;
+      border-radius: 18px;
+      overflow: hidden;
+      border: 1px solid var(--border-color);
+      box-shadow: var(--shadow-lg);
+      background: #060f17;
+    }
+
+    #scene-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: grab;
+    }
+
+    #scene-canvas:active {
+      cursor: grabbing;
+    }
+
+    .labels-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    .island-badge {
+      position: absolute;
+      transform: translate(-50%, -100%);
+      pointer-events: auto;
+      background: var(--badge-bg);
+      color: var(--text-main);
+      border: 1px solid var(--badge-border);
+      border-radius: 999px;
+      padding: 5px 12px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      white-space: nowrap;
+      cursor: pointer;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.28);
+      transition: transform 0.18s ease, border-color 0.18s ease, background 0.18s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      user-select: none;
+    }
+
+    .island-badge:hover,
+    .island-badge.hovered {
+      transform: translate(-50%, -106%) scale(1.06);
+      border-color: var(--accent);
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .island-badge .code-tag {
+      font-size: 0.72rem;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 700;
+    }
+
+    .island-badge:hover .code-tag,
+    .island-badge.hovered .code-tag {
+      background: rgba(255, 255, 255, 0.24);
+      color: #fff;
+    }
+
+    .island-badge.info-type {
+      border-style: dashed;
+      opacity: 0.92;
+    }
+
+    .hud-hint {
+      position: absolute;
+      top: 14px;
+      left: 14px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-color);
+      color: var(--text-sub);
+      padding: 7px 13px;
+      border-radius: 10px;
+      font-size: 0.8rem;
+      backdrop-filter: blur(8px);
+      pointer-events: none;
+    }
+
+    .status-bar {
+      position: absolute;
+      bottom: 14px;
+      left: 14px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-color);
+      color: var(--text-main);
+      padding: 8px 14px;
+      border-radius: 10px;
+      font-size: 0.82rem;
+      backdrop-filter: blur(8px);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--ok-color);
+      box-shadow: 0 0 8px var(--ok-color);
+    }
+
+    dialog#island-dialog {
+      margin: auto;
+      border: none;
+      border-radius: 18px;
+      padding: 0;
+      max-width: 520px;
+      width: calc(100% - 32px);
+      background: var(--bg-card);
+      color: var(--text-main);
+      border: 1px solid var(--border-color);
+      box-shadow: var(--shadow-lg);
+      overflow: hidden;
+    }
+
+    dialog#island-dialog::backdrop {
+      background: rgba(3, 9, 15, 0.62);
+      backdrop-filter: blur(4px);
+    }
+
+    .dialog-card {
+      position: relative;
+      padding: 22px 24px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .dialog-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      border-bottom: 1px solid var(--border-color);
+      padding-bottom: 12px;
+    }
+
+    .dialog-badge {
+      display: inline-block;
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: var(--accent);
+      background: var(--accent-soft);
+      padding: 2px 9px;
+      border-radius: 999px;
+      margin-bottom: 4px;
+    }
+
+    .dialog-title {
+      font-size: 1.25rem;
+      font-weight: 700;
+    }
+
+    .close-x {
+      appearance: none;
+      border: 1px solid var(--border-color);
+      background: var(--bg-card-sub);
+      color: var(--text-main);
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      font-size: 1.1rem;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .close-x:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .dialog-desc {
+      font-size: 0.94rem;
+      line-height: 1.65;
+      color: var(--text-sub);
+    }
+
+    .interactive-box {
+      background: var(--bg-card-sub);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .form-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .form-row label {
+      font-size: 0.85rem;
+      font-weight: 600;
+      min-width: 78px;
+    }
+
+    .form-row select,
+    .form-row input {
+      flex: 1;
+      min-width: 120px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border-color);
+      background: var(--bg-card);
+      color: var(--text-main);
+      font-size: 0.9rem;
+    }
+
+    .action-btn {
+      appearance: none;
+      border: none;
+      background: var(--accent);
+      color: #fff;
+      font-weight: 700;
+      font-size: 0.9rem;
+      padding: 9px 16px;
+      border-radius: 9px;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+
+    .action-btn:hover {
+      background: var(--accent-hover);
+    }
+
+    .action-btn.secondary {
+      background: var(--bg-card);
+      color: var(--text-main);
+      border: 1px solid var(--border-color);
+    }
+
+    .result-box {
+      padding: 10px 12px;
+      border-radius: 9px;
+      background: var(--bg-card);
+      border: 1px dashed var(--border-color);
+      font-size: 0.9rem;
+      line-height: 1.55;
+      white-space: pre-line;
+    }
+
+    .result-box.ok {
+      border-color: var(--ok-color);
+      color: var(--ok-color);
+    }
+
+    .result-box.warn {
+      border-color: var(--warn-color);
+      color: var(--warn-color);
+    }
+
+    .dialog-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-top: 6px;
+    }
+
+    .related-links {
+      font-size: 0.78rem;
+      color: var(--text-sub);
+    }
+
+    .confetti-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    .confetti-piece {
+      position: absolute;
+      width: 8px;
+      height: 12px;
+      border-radius: 2px;
+      animation: confettiFall 1.15s ease-out forwards;
+    }
+
+    @keyframes confettiFall {
+      0% {
+        opacity: 1;
+        transform: translate(0, 0) rotate(0deg);
+      }
+      100% {
+        opacity: 0;
+        transform: translate(var(--dx), var(--dy)) rotate(540deg);
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="top-header">
+      <div class="title-group">
+        <h1 id="map-title">訂購早餐流程地圖</h1>
+        <div class="subtitle" id="map-subtitle">BREAKFAST ORDERING FLOW</div>
+      </div>
+      <div class="toolbar">
+        <button type="button" class="tool-btn" id="btn-vehicle">特寫外送車</button>
+        <button type="button" class="tool-btn" id="btn-pause">暫停活動</button>
+        <button type="button" class="tool-btn" id="btn-daynight">切換白天</button>
+        <button type="button" class="tool-btn active" id="btn-fx">特效：開</button>
+        <button type="button" class="tool-btn" id="btn-reset">回到全景</button>
+      </div>
+    </header>
+
+    <main class="viewport-wrap" id="viewport-wrap">
+      <canvas id="scene-canvas"></canvas>
+      <div class="labels-layer" id="labels-layer"></div>
+      <div class="hud-hint" id="hud-hint"></div>
+      <div class="status-bar">
+        <span class="status-dot"></span>
+        <span id="status-text">總覽模式：拖曳旋轉視角，點擊島嶼查看訂餐步驟</span>
+      </div>
+    </main>
+  </div>
+
+  <dialog id="island-dialog">
+    <div class="dialog-card">
+      <div class="confetti-layer" id="confetti-layer"></div>
+      <div class="dialog-header">
+        <div>
+          <span class="dialog-badge" id="dlg-code">00</span>
+          <h2 class="dialog-title" id="dlg-title">島嶼名稱</h2>
+        </div>
+        <button type="button" class="close-x" id="dlg-close-x" aria-label="關閉視窗">✕</button>
+      </div>
+      <p class="dialog-desc" id="dlg-desc"></p>
+      <div class="interactive-box" id="dlg-body"></div>
+      <div class="dialog-footer">
+        <span class="related-links" id="dlg-related"></span>
+        <button type="button" class="action-btn secondary" id="dlg-close-btn">返回群島總覽</button>
+      </div>
+    </div>
+  </dialog>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+
+  <script>
+    /* =========================================================================
+       CONFIG：所有可替換標題、概念島嶼、吊橋連線、主題與特效設定
+       ========================================================================= */
+    const CONFIG = {
+      title: "訂購早餐流程地圖",
+      subtitle: "BREAKFAST ORDERING FLOW",
+      demoDisclaimer: "示意流程地圖：所有品項、價格與訂單編號皆為教學範例資料。",
+      theme: {
+        night: {
+          bg: "#060f17",
+          sea: "#08131a",
+          ambient: 0.8,
+          sun: 1.1,
+          moon: 0.6
+        },
+        day: {
+          bg: "#8ecbe8",
+          sea: "#2d7f9b",
+          ambient: 1.35,
+          sun: 1.7,
+          moon: 0.0
+        }
+      },
+      effects: {
+        hover: true,
+        waterRipple: true,
+        fireflies: true,
+        fountain: true,
+        vehicleBoost: true,
+        confetti: true,
+        autoOrbit: true
+      },
+      vehicle: {
+        enabled: true,
+        label: "特寫外送車",
+        baseSpeed: 0.24,
+        boostMultiplier: 3.2,
+        boostDurationMs: 3000,
+        trackRadiusX: 33,
+        trackRadiusZ: 28,
+        y: 2.35
+      },
+      citizens: {
+        count: 6,
+        speed: 0.26
+      },
+      /* 造型半徑對照（第 7 節） */
+      shapeRadius: {
+        hub: 11,
+        lighthouse: 7.5,
+        calligraphy: 7,
+        gear: 6.5,
+        lab: 7.5,
+        screen: 7,
+        apple: 6.5,
+        market: 6.5,
+        camera: 6.8,
+        port: 5.5,
+        oasis: 5.5
+      },
+      /* 概念島清單：主島(00) + 功能島(01~05) + 說明島(S1~S3) */
+      islands: [
+        {
+          id: "00",
+          code: "00",
+          name: "早餐店總站（主島）",
+          category: "functional",
+          isHub: true,
+          shape: "hub",
+          hasWaterFeature: true,
+          x: 0,
+          z: 0,
+          desc: "線上訂購早餐的總入口與點餐櫃檯，負責彙整主餐與飲料品項並試算基本金額。",
+          mode: "calculator",
+          modeData: {
+            mainName: "招牌總匯三明治（單價 65 元）",
+            mainPrice: 65,
+            drinkName: "古早味鮮奶茶（單價 35 元）",
+            drinkPrice: 35
+          }
+        },
+        {
+          id: "01",
+          code: "01",
+          name: "選擇餐點與客製化",
+          category: "functional",
+          shape: "market",
+          x: -24,
+          z: -14,
+          desc: "挑選主餐與飲品，並依個人習慣設定加蛋、不加洋蔥或去冰微糖等客製化條件。",
+          mode: "selectPair",
+          modeData: {
+            labelA: "主餐選擇",
+            optionsA: ["鮪魚蛋餅", "卡啦雞腿堡", "鐵板麵加蛋", "花生厚片吐司"],
+            labelB: "飲品調整",
+            optionsB: ["無糖豆漿（溫）", "冰紅茶（去冰）", "熱美式咖啡", "鮮奶茶（半糖）"],
+            rules: {
+              "花生厚片吐司|無糖豆漿（溫）": "組合確認完成：甜鹹清爽搭配，製作時間約 4 分鐘。",
+              "卡啦雞腿堡|冰紅茶（去冰）": "組合確認完成：經典現炸套餐，建議加註是否切半方便食用。"
+            },
+            defaultMsg: "組合確認完成：已記錄主餐與飲品客製化備註，可前往下一步設定取餐時段。"
+          }
+        },
+        {
+          id: "02",
+          code: "02",
+          name: "填寫取餐時段",
+          category: "functional",
+          shape: "lighthouse",
+          x: -24,
+          z: 16,
+          desc: "選擇內用或外帶方式，並依照預計抵達時間預約取餐時段，讓廚房精準排程。",
+          mode: "conditionList",
+          modeData: {
+            label: "取餐情境",
+            conditions: {
+              "07:30 尖峰外帶": [
+                "建議提前 15 分鐘送出訂單，避免通勤尖峰久候。",
+                "外帶餐點將預先封口並附上餐具包。",
+                "抵達櫃檯直接報取餐末三碼即可快速領取。"
+              ],
+              "09:00 離峰內用": [
+                "現點現做約 5～8 分鐘上桌，熱飲可選馬克杯盛裝。",
+                "內用桌號牌將於完成點餐後由系統自動配發。",
+                "如需加點蛋餅或小點心可隨時透過桌邊碼補單。"
+              ],
+              "團體 5 份以上預訂": [
+                "大宗訂單請至少提前 30 分鐘預約備料。",
+                "系統會自動分裝並在外袋貼上各自客製化標籤。",
+                "可指定集中於同一時段出餐以維持餐點溫度。"
+              ]
+            }
+          }
+        },
+        {
+          id: "03",
+          code: "03",
+          name: "結帳與付款確認",
+          category: "functional",
+          shape: "screen",
+          x: 0,
+          z: 27,
+          desc: "確認餐點明細、取餐方式與總金額後，選擇付款方式並送出訂單取得取餐號碼。",
+          mode: "stepSim",
+          modeData: {
+            label: "付款方式",
+            options: ["行動支付（LINE Pay / 街口）", "現場櫃檯現金付款", "悠遊卡感應結帳"],
+            confirmText: "送出訂單並付款",
+            resultPrefix: "付款確認成功！系統已建立範例取餐單號：BF-208（請留意叫號進度）。"
+          }
+        },
+        {
+          id: "04",
+          code: "04",
+          name: "廚房製作進度",
+          category: "functional",
+          shape: "gear",
+          x: 24,
+          z: 16,
+          desc: "模擬後場接單後的製作工站：煎台料理、飲品調配與核對打包的即時狀態。",
+          mode: "randomAssign",
+          modeData: {
+            btnText: "模擬隨機廚房排程",
+            pool: [
+              "工站分配完成：1 號煎台製作主餐、飲品區同步封杯，預計 4 分鐘打包。",
+              "工站分配完成：目前無排隊單，訂單已進入快速製作通道，預計 3 分鐘完成。",
+              "工站分配完成：客製化加料已標記黃單，由資深廚務專責核對後出餐。"
+            ]
+          }
+        },
+        {
+          id: "05",
+          code: "05",
+          name: "叫號取餐與查詢",
+          category: "functional",
+          shape: "port",
+          x: 24,
+          z: -14,
+          desc: "憑取餐單號查詢目前是否已可取餐，並在本機紀錄範例取餐歷程。",
+          mode: "localLookup",
+          modeData: {
+            storageKey: "breakfast_flow_demo_orders_v1",
+            sampleSeed: [
+              { code: "BF-101", item: "鮪魚蛋餅 + 冰紅茶（範例）", status: "已完成取餐" },
+              { code: "BF-208", item: "招牌總匯 + 鮮奶茶（範例）", status: "餐點已備妥，請至櫃檯領取" }
+            ]
+          }
+        },
+        {
+          id: "S1",
+          code: "S1",
+          name: "尖峰時段須知",
+          category: "info",
+          shape: "calligraphy",
+          x: -44,
+          z: 22,
+          desc: "【說明島】平日早上 07:30 至 08:30 為上班上課尖峰時段，現做煎台與烤吐司約需 12～15 分鐘，建議提早使用線上預約取餐以節省現場等候時間。",
+          mode: "infoOnly"
+        },
+        {
+          id: "S2",
+          code: "S2",
+          name: "過敏原與客製說明",
+          category: "info",
+          shape: "apple",
+          x: -44,
+          z: -20,
+          desc: "【說明島】菜單中的花生厚片、芝麻醬與乳製品均已標示常見過敏原；若有不加美乃滋、不加胡椒或蛋品全熟需求，請務必於「選擇餐點與客製化」階段勾選備註。",
+          mode: "infoOnly"
+        },
+        {
+          id: "S3",
+          code: "S3",
+          name: "逾時保留規則",
+          category: "info",
+          shape: "oasis",
+          x: 44,
+          z: -18,
+          desc: "【說明島】餐點製作完成並叫號後，櫃檯保溫區將為您保留 20 分鐘；若超過保留時間，為維護食品安全與口感，將依門市規範進行處理。",
+          mode: "infoOnly"
+        }
+      ],
+      /* 吊橋連線（依訂購早餐流程順序與概念關聯建立，全圖連通） */
+      connections: [
+        ["00", "01"],
+        ["01", "02"],
+        ["02", "03"],
+        ["03", "04"],
+        ["04", "05"],
+        ["05", "00"],
+        ["02", "S1"],
+        ["01", "S2"],
+        ["05", "S3"]
+      ]
+    };
+
+    /* =========================================================================
+       狀態與 DOM 參照
+       ========================================================================= */
+    const state = {
+      isDay: false,
+      paused: false,
+      fxEnabled: true,
+      selectedIslandId: null,
+      hoveredIslandId: null,
+      isFlying: false,
+      flyStart: 0,
+      flyDuration: 1100,
+      flyFromPos: new THREE.Vector3(),
+      flyToPos: new THREE.Vector3(),
+      flyFromTarget: new THREE.Vector3(),
+      flyToTarget: new THREE.Vector3(),
+      pendingDialogIsland: null,
+      lastUserActionTime: performance.now(),
+      pointerDownPos: { x: 0, y: 0 },
+      vehicleAngle: 0,
+      vehicleBoostUntil: 0,
+      followVehicle: false
+    };
+
+    const overviewCamPos = new THREE.Vector3(0, 60, 76);
+    const overviewTarget = new THREE.Vector3(0, 0, 4);
+
+    const canvas = document.getElementById("scene-canvas");
+    const viewportWrap = document.getElementById("viewport-wrap");
+    const labelsLayer = document.getElementById("labels-layer");
+    const statusText = document.getElementById("status-text");
+    const hudHint = document.getElementById("hud-hint");
+    const dialog = document.getElementById("island-dialog");
+    const dlgCode = document.getElementById("dlg-code");
+    const dlgTitle = document.getElementById("dlg-title");
+    const dlgDesc = document.getElementById("dlg-desc");
+    const dlgBody = document.getElementById("dlg-body");
+    const dlgRelated = document.getElementById("dlg-related");
+    const confettiLayer = document.getElementById("confetti-layer");
+
+    /* 動態產生提示句，不寫死編號 */
+    const funcIslands = CONFIG.islands.filter((item) => item.category === "functional");
+    const infoIslands = CONFIG.islands.filter((item) => item.category === "info");
+    document.getElementById("map-title").textContent = CONFIG.title;
+    document.getElementById("map-subtitle").textContent = CONFIG.subtitle;
+    hudHint.textContent =
+      `${funcIslands[0].code}～${funcIslands[funcIslands.length - 1].code} 為功能島` +
+      (infoIslands.length ? `，${infoIslands.map((i) => i.code).join("、")} 為說明島` : "") +
+      `｜${CONFIG.demoDisclaimer}`;
+
+    function setStatus(msg) {
+      statusText.textContent = msg;
+    }
+
+    function markUserActivity() {
+      state.lastUserActionTime = performance.now();
+    }
+
+    /* =========================================================================
+       Three.js 場景、相機、控制器與光源
+       ========================================================================= */
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(viewportWrap.clientWidth, viewportWrap.clientHeight);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(CONFIG.theme.night.bg);
+    scene.fog = new THREE.FogExp2(CONFIG.theme.night.bg, 0.0042);
+
+    const camera = new THREE.PerspectiveCamera(
+      38,
+      viewportWrap.clientWidth / viewportWrap.clientHeight,
+      0.5,
+      500
+    );
+    camera.position.copy(overviewCamPos);
+
+    const controls = new THREE.OrbitControls(camera, renderer.domElement);
+    controls.target.copy(overviewTarget);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.07;
+    controls.minDistance = 8;
+    controls.maxDistance = 190;
+    controls.maxPolarAngle = Math.PI * 0.47;
+    controls.update();
+
+    controls.addEventListener("start", () => {
+      markUserActivity();
+      if (state.followVehicle) {
+        state.followVehicle = false;
+        document.getElementById("btn-vehicle").classList.remove("active");
+      }
+    });
+
+    const ambientLight = new THREE.AmbientLight(0xffffff, CONFIG.theme.night.ambient);
+    scene.add(ambientLight);
+
+    const sunLight = new THREE.DirectionalLight(0xfff1d6, CONFIG.theme.night.sun);
+    sunLight.position.set(45, 75, 40);
+    sunLight.castShadow = true;
+    sunLight.shadow.mapSize.set(1024, 1024);
+    scene.add(sunLight);
+
+    const moonLight = new THREE.DirectionalLight(0x7cc4ff, CONFIG.theme.night.moon);
+    moonLight.position.set(-40, 55, -35);
+    scene.add(moonLight);
+
+    /* 海面 */
+    const seaGeo = new THREE.PlaneGeometry(460, 460, 32, 32);
+    const seaMat = new THREE.MeshStandardMaterial({
+      color: new THREE.Color(CONFIG.theme.night.sea),
+      roughness: 0.35,
+      metalness: 0.45
+    });
+    const seaMesh = new THREE.Mesh(seaGeo, seaMat);
+    seaMesh.rotation.x = -Math.PI / 2;
+    seaMesh.receiveShadow = true;
+    seaMesh.name = "sea";
+    scene.add(seaMesh);
+
+    /* =========================================================================
+       背景群組：半圓山丘、沿岸 9 間小屋、30 棵松樹
+       ========================================================================= */
+    const backdropGroup = new THREE.Group();
+    scene.add(backdropGroup);
+
+    const hillMat = new THREE.MeshStandardMaterial({
+      color: 0x1e3c47,
+      roughness: 0.9,
+      flatShading: true
+    });
+    for (let i = 0; i < 9; i++) {
+      const angle = Math.PI * 0.12 + (i / 8) * Math.PI * 0.76;
+      const dist = 108 + (i % 3) * 10;
+      const hx = Math.cos(angle) * dist;
+      const hz = -Math.sin(angle) * dist - 12;
+      const radius = 16 + (i % 4) * 5;
+      const hillGeo = new THREE.SphereGeometry(radius, 10, 7, 0, Math.PI * 2, 0, Math.PI * 0.5);
+      const hill = new THREE.Mesh(hillGeo, hillMat);
+      hill.position.set(hx, 0, hz);
+      backdropGroup.add(hill);
+    }
+
+    function createPineTree(scale = 1) {
+      const g = new THREE.Group();
+      const trunk = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.22 * scale, 0.32 * scale, 1.3 * scale, 7),
+        new THREE.MeshStandardMaterial({ color: 0x5c3c24 })
+      );
+      trunk.position.y = 0.65 * scale;
+      g.add(trunk);
+
+      const leafMat = new THREE.MeshStandardMaterial({ color: 0x225c42, flatShading: true });
+      for (let i = 0; i < 3; i++) {
+        const cone = new THREE.Mesh(
+          new THREE.ConeGeometry((1.3 - i * 0.28) * scale, 1.8 * scale, 7),
+          leafMat
+        );
+        cone.position.y = (1.7 + i * 1.05) * scale;
+        g.add(cone);
+      }
+      return g;
+    }
+
+    /* 沿岸 9 間小屋 */
+    for (let i = 0; i < 9; i++) {
+      const angle = Math.PI * 0.18 + (i / 8) * Math.PI * 0.64;
+      const dist = 84 + (i % 2) * 5;
+      const house = new THREE.Group();
+      const wall = new THREE.Mesh(
+        new THREE.BoxGeometry(2.6, 1.8, 2.2),
+        new THREE.MeshStandardMaterial({ color: i % 2 === 0 ? 0xf3e4c8 : 0xdbe7f0 })
+      );
+      wall.position.y = 0.9;
+      const roof = new THREE.Mesh(
+        new THREE.ConeGeometry(2.1, 1.3, 4),
+        new THREE.MeshStandardMaterial({ color: i % 2 === 0 ? 0xd96b27 : 0x3b7a9e })
+      );
+      roof.position.y = 2.45;
+      roof.rotation.y = Math.PI / 4;
+      house.add(wall, roof);
+      house.position.set(Math.cos(angle) * dist, 0, -Math.sin(angle) * dist - 10);
+      house.lookAt(0, 0, 0);
+      backdropGroup.add(house);
+    }
+
+    /* 30 棵松樹 */
+    for (let i = 0; i < 30; i++) {
+      const angle = Math.PI * 0.14 + (i / 29) * Math.PI * 0.72;
+      const dist = 78 + ((i * 7) % 18);
+      const tree = createPineTree(0.9 + (i % 3) * 0.25);
+      tree.position.set(Math.cos(angle) * dist, 0, -Math.sin(angle) * dist - 8);
+      backdropGroup.add(tree);
+    }
+
+    /* =========================================================================
+       海面帆船（2 艘）與海鷗（5 隻）
+       ========================================================================= */
+    const sailboats = [];
+    for (let i = 0; i < 2; i++) {
+      const boat = new THREE.Group();
+      const hull = new THREE.Mesh(
+        new THREE.BoxGeometry(3.2, 0.8, 1.4),
+        new THREE.MeshStandardMaterial({ color: i === 0 ? 0xd97706 : 0xe2e8f0 })
+      );
+      hull.position.y = 0.4;
+      const mast = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.06, 0.06, 3.2, 6),
+        new THREE.MeshStandardMaterial({ color: 0x6b4423 })
+      );
+      mast.position.y = 2.0;
+      const sail = new THREE.Mesh(
+        new THREE.ConeGeometry(1.3, 2.6, 3),
+        new THREE.MeshStandardMaterial({ color: 0xffffff, side: THREE.DoubleSide })
+      );
+      sail.position.set(0.2, 2.1, 0);
+      boat.add(hull, mast, sail);
+      boat.position.set(i === 0 ? -46 : 48, 0.1, i === 0 ? 32 : 28);
+      boat.rotation.y = i === 0 ? 0.6 : -0.8;
+      scene.add(boat);
+      sailboats.push({ mesh: boat, baseY: 0.1, phase: i * 2.1 });
+    }
+
+    const seagulls = [];
+    for (let i = 0; i < 5; i++) {
+      const gull = new THREE.Group();
+      const wingMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, side: THREE.DoubleSide });
+      const leftWing = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.25), wingMat);
+      leftWing.position.x = -0.45;
+      const rightWing = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.25), wingMat);
+      rightWing.position.x = 0.45;
+      gull.add(leftWing, rightWing);
+      scene.add(gull);
+      seagulls.push({
+        group: gull,
+        leftWing,
+        rightWing,
+        radius: 18 + i * 5,
+        speed: 0.35 + i * 0.05,
+        height: 14 + (i % 3) * 2.5,
+        angle: (i / 5) * Math.PI * 2
+      });
+    }
+
+    /* =========================================================================
+       建築造型工廠（依第 7 節造型庫建構，含屋頂、門窗或附屬物細節）
+       ========================================================================= */
+    function buildStructure(shapeType) {
+      const g = new THREE.Group();
+
+      if (shapeType === "hub") {
+        // 紅頂大廳、尖塔、藍頂側屋、噴泉
+        const hall = new THREE.Mesh(
+          new THREE.CylinderGeometry(4.2, 4.6, 3.4, 12),
+          new THREE.MeshStandardMaterial({ color: 0xf8eedc })
+        );
+        hall.position.y = 1.7;
+        const redRoof = new THREE.Mesh(
+          new THREE.ConeGeometry(4.8, 2.8, 12),
+          new THREE.MeshStandardMaterial({ color: 0xd9483b })
+        );
+        redRoof.position.y = 4.8;
+        const spire = new THREE.Mesh(
+          new THREE.ConeGeometry(0.55, 2.2, 8),
+          new THREE.MeshStandardMaterial({ color: 0xf59e0b })
+        );
+        spire.position.y = 7.0;
+
+        const door = new THREE.Mesh(
+          new THREE.BoxGeometry(1.3, 1.9, 0.4),
+          new THREE.MeshStandardMaterial({ color: 0x6b3e26 })
+        );
+        door.position.set(0, 0.95, 4.45);
+
+        const sideHouse = new THREE.Mesh(
+          new THREE.BoxGeometry(3.0, 2.4, 2.6),
+          new THREE.MeshStandardMaterial({ color: 0xf1f5f9 })
+        );
+        sideHouse.position.set(-4.6, 1.2, -1.2);
+        const blueRoof = new THREE.Mesh(
+          new THREE.ConeGeometry(2.4, 1.6, 4),
+          new THREE.MeshStandardMaterial({ color: 0x2563eb })
+        );
+        blueRoof.position.set(-4.6, 3.2, -1.2);
+        blueRoof.rotation.y = Math.PI / 4;
+
+        // 噴泉水景（位於主島前方 z = +5.2）
+        const fountainBasin = new THREE.Mesh(
+          new THREE.CylinderGeometry(1.8, 2.0, 0.55, 16),
+          new THREE.MeshStandardMaterial({ color: 0xcbd5e1 })
+        );
+        fountainBasin.position.set(0, 0.28, 5.4);
+        const fountainWater = new THREE.Mesh(
+          new THREE.CylinderGeometry(1.55, 1.55, 0.6, 16),
+          new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.2 })
+        );
+        fountainWater.position.set(0, 0.3, 5.4);
+
+        g.add(hall, redRoof, spire, door, sideHouse, blueRoof, fountainBasin, fountainWater);
+        g.userData.fountainLocal = new THREE.Vector3(0, 0.65, 5.4);
+      } else if (shapeType === "market") {
+        // 兩頂彩色帳篷 + 餐點展示櫃
+        const colors = [0xf59e0b, 0xef4444];
+        [-1.8, 1.8].forEach((offsetX, idx) => {
+          const base = new THREE.Mesh(
+            new THREE.BoxGeometry(2.6, 1.8, 2.4),
+            new THREE.MeshStandardMaterial({ color: 0xfffbeb })
+          );
+          base.position.set(offsetX, 0.9, 0);
+          const tent = new THREE.Mesh(
+            new THREE.ConeGeometry(2.1, 1.5, 4),
+            new THREE.MeshStandardMaterial({ color: colors[idx] })
+          );
+          tent.position.set(offsetX, 2.55, 0);
+          tent.rotation.y = Math.PI / 4;
+          const counter = new THREE.Mesh(
+            new THREE.BoxGeometry(2.2, 0.7, 0.6),
+            new THREE.MeshStandardMaterial({ color: 0x92400e })
+          );
+          counter.position.set(offsetX, 0.35, 1.45);
+          g.add(base, tent, counter);
+        });
+      } else if (shapeType === "lighthouse") {
+        // 紅白燈塔加旋轉光束、看守小屋
+        const tower1 = new THREE.Mesh(
+          new THREE.CylinderGeometry(1.1, 1.5, 2.4, 12),
+          new THREE.MeshStandardMaterial({ color: 0xef4444 })
+        );
+        tower1.position.set(-1.1, 1.2, 0);
+        const tower2 = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.85, 1.1, 2.2, 12),
+          new THREE.MeshStandardMaterial({ color: 0xffffff })
+        );
+        tower2.position.set(-1.1, 3.5, 0);
+        const lamp = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.75, 0.75, 1.0, 12),
+          new THREE.MeshStandardMaterial({ color: 0xfef08a, emissive: 0xf59e0b, emissiveIntensity: 0.7 })
+        );
+        lamp.position.set(-1.1, 5.1, 0);
+        const topCap = new THREE.Mesh(
+          new THREE.ConeGeometry(1.0, 1.0, 12),
+          new THREE.MeshStandardMaterial({ color: 0xdc2626 })
+        );
+        topCap.position.set(-1.1, 6.1, 0);
+
+        const beamPivot = new THREE.Group();
+        beamPivot.position.set(-1.1, 5.1, 0);
+        const beam = new THREE.Mesh(
+          new THREE.ConeGeometry(1.3, 6.5, 12, 1, true),
+          new THREE.MeshBasicMaterial({
+            color: 0xfef08a,
+            transparent: true,
+            opacity: 0.25,
+            side: THREE.DoubleSide
+          })
+        );
+        beam.rotation.z = -Math.PI / 2;
+        beam.position.x = 3.25;
+        beamPivot.add(beam);
+        g.userData.beamPivot = beamPivot;
+
+        const cottage = new THREE.Mesh(
+          new THREE.BoxGeometry(2.4, 1.6, 2.0),
+          new THREE.MeshStandardMaterial({ color: 0xf8fafc })
+        );
+        cottage.position.set(1.7, 0.8, 0.6);
+        const cottageRoof = new THREE.Mesh(
+          new THREE.ConeGeometry(1.9, 1.1, 4),
+          new THREE.MeshStandardMaterial({ color: 0x2563eb })
+        );
+        cottageRoof.position.set(1.7, 2.15, 0.6);
+        cottageRoof.rotation.y = Math.PI / 4;
+
+        g.add(tower1, tower2, lamp, topCap, beamPivot, cottage, cottageRoof);
+      } else if (shapeType === "screen") {
+        // 工坊加發光螢幕
+        const workshop = new THREE.Mesh(
+          new THREE.BoxGeometry(3.8, 2.3, 2.8),
+          new THREE.MeshStandardMaterial({ color: 0x1e293b })
+        );
+        workshop.position.y = 1.15;
+        const roof = new THREE.Mesh(
+          new THREE.BoxGeometry(4.2, 0.35, 3.2),
+          new THREE.MeshStandardMaterial({ color: 0xf59e0b })
+        );
+        roof.position.y = 2.45;
+        const screenFrame = new THREE.Mesh(
+          new THREE.BoxGeometry(2.8, 1.8, 0.3),
+          new THREE.MeshStandardMaterial({ color: 0x0f172a })
+        );
+        screenFrame.position.set(0, 3.55, 0.4);
+        const glowScreen = new THREE.Mesh(
+          new THREE.PlaneGeometry(2.45, 1.45),
+          new THREE.MeshBasicMaterial({ color: 0x38bdf8 })
+        );
+        glowScreen.position.set(0, 3.55, 0.56);
+        g.add(workshop, roof, screenFrame, glowScreen);
+      } else if (shapeType === "gear") {
+        // 藍頂工坊加青色齒輪環
+        const body = new THREE.Mesh(
+          new THREE.CylinderGeometry(2.2, 2.4, 2.4, 10),
+          new THREE.MeshStandardMaterial({ color: 0xe2e8f0 })
+        );
+        body.position.y = 1.2;
+        const blueTop = new THREE.Mesh(
+          new THREE.ConeGeometry(2.6, 1.6, 10),
+          new THREE.MeshStandardMaterial({ color: 0x0284c7 })
+        );
+        blueTop.position.y = 3.2;
+        const gearRing = new THREE.Mesh(
+          new THREE.TorusGeometry(1.35, 0.24, 8, 16),
+          new THREE.MeshStandardMaterial({ color: 0x2dd4bf })
+        );
+        gearRing.position.set(0, 2.2, 2.1);
+        g.userData.gearRing = gearRing;
+        g.add(body, blueTop, gearRing);
+      } else if (shapeType === "port") {
+        // 吊車加貨櫃（取餐櫃檯與保溫取餐箱）
+        const container1 = new THREE.Mesh(
+          new THREE.BoxGeometry(2.2, 1.3, 1.3),
+          new THREE.MeshStandardMaterial({ color: 0xf97316 })
+        );
+        container1.position.set(-1.0, 0.65, 0.5);
+        const container2 = new THREE.Mesh(
+          new THREE.BoxGeometry(2.0, 1.2, 1.2),
+          new THREE.MeshStandardMaterial({ color: 0x0ea5e9 })
+        );
+        container2.position.set(-1.0, 1.9, 0.5);
+        const craneMast = new THREE.Mesh(
+          new THREE.BoxGeometry(0.45, 4.4, 0.45),
+          new THREE.MeshStandardMaterial({ color: 0xfacc15 })
+        );
+        craneMast.position.set(1.4, 2.2, -0.4);
+        const craneArm = new THREE.Mesh(
+          new THREE.BoxGeometry(3.4, 0.35, 0.35),
+          new THREE.MeshStandardMaterial({ color: 0xfacc15 })
+        );
+        craneArm.position.set(0.3, 4.2, -0.4);
+        g.add(container1, container2, craneMast, craneArm);
+      } else if (shapeType === "calligraphy") {
+        // 四柱涼亭加粉紅花樹
+        const floor = new THREE.Mesh(
+          new THREE.CylinderGeometry(2.2, 2.3, 0.3, 8),
+          new THREE.MeshStandardMaterial({ color: 0xd6d3d1 })
+        );
+        floor.position.set(-0.7, 0.15, 0);
+        for (let p = 0; p < 4; p++) {
+          const ang = (p / 4) * Math.PI * 2 + Math.PI / 4;
+          const pillar = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.14, 0.14, 2.3, 8),
+            new THREE.MeshStandardMaterial({ color: 0xb91c1c })
+          );
+          pillar.position.set(-0.7 + Math.cos(ang) * 1.45, 1.3, Math.sin(ang) * 1.45);
+          g.add(pillar);
+        }
+        const pavilionRoof = new THREE.Mesh(
+          new THREE.ConeGeometry(2.5, 1.4, 8),
+          new THREE.MeshStandardMaterial({ color: 0x334155 })
+        );
+        pavilionRoof.position.set(-0.7, 3.1, 0);
+
+        const trunk = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.2, 0.3, 1.8, 6),
+          new THREE.MeshStandardMaterial({ color: 0x5c3c24 })
+        );
+        trunk.position.set(2.1, 0.9, 0.5);
+        const blossom = new THREE.Mesh(
+          new THREE.DodecahedronGeometry(1.4, 1),
+          new THREE.MeshStandardMaterial({ color: 0xf472b6, flatShading: true })
+        );
+        blossom.position.set(2.1, 2.5, 0.5);
+        g.add(floor, pavilionRoof, trunk, blossom);
+      } else if (shapeType === "apple") {
+        // 大型立牌加蘋果樹
+        const board = new THREE.Mesh(
+          new THREE.BoxGeometry(2.5, 1.8, 0.25),
+          new THREE.MeshStandardMaterial({ color: 0xfef3c7 })
+        );
+        board.position.set(-1.1, 1.6, 0.3);
+        const legL = new THREE.Mesh(
+          new THREE.BoxGeometry(0.2, 1.4, 0.2),
+          new THREE.MeshStandardMaterial({ color: 0x78350f })
+        );
+        legL.position.set(-1.9, 0.7, 0.3);
+        const legR = legL.clone();
+        legR.position.x = -0.3;
+
+        const trunk = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.22, 0.32, 1.7, 6),
+          new THREE.MeshStandardMaterial({ color: 0x5c3c24 })
+        );
+        trunk.position.set(1.7, 0.85, -0.3);
+        const crown = new THREE.Mesh(
+          new THREE.DodecahedronGeometry(1.45, 1),
+          new THREE.MeshStandardMaterial({ color: 0x22c55e, flatShading: true })
+        );
+        crown.position.set(1.7, 2.45, -0.3);
+        g.add(board, legL, legR, trunk, crown);
+      } else {
+        // oasis：四棵松樹
+        const offsets = [
+          [-1.5, -1.2],
+          [1.6, -1.0],
+          [-1.2, 1.5],
+          [1.4, 1.4]
+        ];
+        offsets.forEach(([ox, oz], idx) => {
+          const t = createPineTree(0.85 + (idx % 2) * 0.2);
+          t.position.set(ox, 0, oz);
+          g.add(t);
+        });
+      }
+
+      return g;
+    }
+
+    /* =========================================================================
+       建立所有島嶼（圓形浮島 + 淺藍水波環 + 金色 hover 光環 + 建築 + 標籤）
+       ========================================================================= */
+    const islandObjects = new Map();
+    const clickTargets = [];
+    const hoverTargets = [];
+    let fountainOriginWorld = null;
+
+    CONFIG.islands.forEach((cfg) => {
+      const r = CONFIG.shapeRadius[cfg.shape] || 6.5;
+      cfg.radius = r;
+
+      const root = new THREE.Group();
+      root.position.set(cfg.x, 0, cfg.z);
+      scene.add(root);
+
+      // 兩層土色圓柱 + 一層草皮（總高 2.2）
+      const lowerDirt = new THREE.Mesh(
+        new THREE.CylinderGeometry(r * 0.84, r * 0.62, 1.0, 24),
+        new THREE.MeshStandardMaterial({ color: 0x6b472b, roughness: 0.9 })
+      );
+      lowerDirt.position.y = 0.5;
+
+      const upperDirt = new THREE.Mesh(
+        new THREE.CylinderGeometry(r * 0.98, r * 0.88, 0.85, 24),
+        new THREE.MeshStandardMaterial({ color: 0x855834, roughness: 0.85 })
+      );
+      upperDirt.position.y = 1.425;
+
+      const grassTop = new THREE.Mesh(
+        new THREE.CylinderGeometry(r, r * 0.99, 0.35, 24),
+        new THREE.MeshStandardMaterial({ color: 0x3b8c54, roughness: 0.75 })
+      );
+      grassTop.position.y = 2.025;
+      grassTop.receiveShadow = true;
+
+      // 淺藍水波環
+      const waterRing = new THREE.Mesh(
+        new THREE.RingGeometry(r + 0.35, r + 1.45, 32),
+        new THREE.MeshBasicMaterial({
+          color: 0x7dd3fc,
+          transparent: true,
+          opacity: 0.42,
+          side: THREE.DoubleSide
+        })
+      );
+      waterRing.rotation.x = -Math.PI / 2;
+      waterRing.position.y = 0.08;
+
+      // Hover 金色光環
+      const hoverHalo = new THREE.Mesh(
+        new THREE.RingGeometry(r + 0.2, r + 1.15, 32),
+        new THREE.MeshBasicMaterial({
+          color: 0xfbbf24,
+          transparent: true,
+          opacity: 0.0,
+          side: THREE.DoubleSide
+        })
+      );
+      hoverHalo.rotation.x = -Math.PI / 2;
+      hoverHalo.position.y = 2.24;
+
+      // 建築放在島頂（高度 2.3）
+      const building = buildStructure(cfg.shape);
+      building.position.y = 2.3;
+
+      if (cfg.isHub && cfg.hasWaterFeature && building.userData.fountainLocal) {
+        fountainOriginWorld = new THREE.Vector3(
+          cfg.x + building.userData.fountainLocal.x,
+          2.3 + building.userData.fountainLocal.y,
+          cfg.z + building.userData.fountainLocal.z
+        );
+      }
+
+      root.add(lowerDirt, upperDirt, grassTop, waterRing, hoverHalo, building);
+
+      [lowerDirt, upperDirt, grassTop].forEach((mesh) => {
+        mesh.userData.islandId = cfg.id;
+        clickTargets.push(mesh);
+        hoverTargets.push(mesh);
+      });
+      building.traverse((child) => {
+        if (child.isMesh) {
+          child.userData.islandId = cfg.id;
+          clickTargets.push(child);
+          hoverTargets.push(child);
+        }
+      });
+
+      // 螢幕懸浮標籤
+      const badge = document.createElement("button");
+      badge.type = "button";
+      badge.className = "island-badge" + (cfg.category === "info" ? " info-type" : "");
+      const codeSpan = document.createElement("span");
+      codeSpan.className = "code-tag";
+      codeSpan.textContent = cfg.code;
+      const nameSpan = document.createElement("span");
+      nameSpan.textContent = cfg.name;
+      badge.append(codeSpan, nameSpan);
+
+      badge.addEventListener("mouseenter", () => setHoveredIsland(cfg.id));
+      badge.addEventListener("mouseleave", () => setHoveredIsland(null));
+      badge.addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        markUserActivity();
+        focusIsland(cfg.id);
+      });
+      labelsLayer.appendChild(badge);
+
+      islandObjects.set(cfg.id, {
+        cfg,
+        root,
+        building,
+        hoverHalo,
+        waterRing,
+        badge,
+        labelWorldPos: new THREE.Vector3(cfg.x, 7.2, cfg.z)
+      });
+    });
+
+    /* =========================================================================
+       建立木吊橋（橋面高度 2.35，長度 = 兩島中心距離 - 兩島半徑 + 1.5）
+       ========================================================================= */
+    const bridgeRoutes = [];
+    const woodMat = new THREE.MeshStandardMaterial({ color: 0x9a6434, roughness: 0.85 });
+    const ropeMat = new THREE.MeshStandardMaterial({ color: 0xd6b47c, roughness: 0.9 });
+
+    CONFIG.connections.forEach(([idA, idB]) => {
+      const a = islandObjects.get(idA);
+      const b = islandObjects.get(idB);
+      if (!a || !b) return;
+
+      const pA = new THREE.Vector3(a.cfg.x, 2.35, a.cfg.z);
+      const pB = new THREE.Vector3(b.cfg.x, 2.35, b.cfg.z);
+      const dir = new THREE.Vector3().subVectors(pB, pA);
+      const dist = dir.length();
+      const bridgeLen = dist - a.cfg.radius - b.cfg.radius + 1.5;
+      if (bridgeLen < 1) return;
+
+      const unit = dir.clone().normalize();
+      const startEdge = pA.clone().addScaledVector(unit, a.cfg.radius - 0.75);
+      const endEdge = pB.clone().addScaledVector(unit, -(b.cfg.radius - 0.75));
+      const mid = new THREE.Vector3().addVectors(startEdge, endEdge).multiplyScalar(0.5);
+
+      const bridgeGroup = new THREE.Group();
+      bridgeGroup.position.copy(mid);
+      bridgeGroup.lookAt(endEdge);
+
+      const plankCount = Math.max(4, Math.floor(bridgeLen / 0.85));
+      for (let i = 0; i < plankCount; i++) {
+        const t = plankCount === 1 ? 0 : i / (plankCount - 1) - 0.5;
+        const plank = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.14, 0.58), woodMat);
+        plank.position.set(0, Math.cos(t * Math.PI) * 0.14, t * (bridgeLen - 0.5));
+        bridgeGroup.add(plank);
+      }
+
+      [-0.82, 0.82].forEach((sideX) => {
+        const rope = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, bridgeLen), ropeMat);
+        rope.position.set(sideX, 0.78, 0);
+        bridgeGroup.add(rope);
+
+        [-bridgeLen * 0.45, 0, bridgeLen * 0.45].forEach((pz) => {
+          const post = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.85, 6), woodMat);
+          post.position.set(sideX, 0.42, pz);
+          bridgeGroup.add(post);
+        });
+      });
+
+      scene.add(bridgeGroup);
+      bridgeRoutes.push({ start: startEdge, end: endEdge, fromName: a.cfg.name, toName: b.cfg.name });
+    });
+
+    /* =========================================================================
+       動態市民（沿吊橋來回行走）
+       ========================================================================= */
+    const citizens = [];
+    const shirtColors = [0xf59e0b, 0x38bdf8, 0xf472b6, 0x34d399, 0xa78bfa, 0xfb7185];
+
+    if (bridgeRoutes.length > 0) {
+      for (let i = 0; i < CONFIG.citizens.count; i++) {
+        const route = bridgeRoutes[i % bridgeRoutes.length];
+        const person = new THREE.Group();
+
+        const head = new THREE.Mesh(
+          new THREE.SphereGeometry(0.22, 10, 10),
+          new THREE.MeshStandardMaterial({ color: 0xfde68a })
+        );
+        head.position.y = 1.15;
+
+        const torso = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.18, 0.22, 0.52, 8),
+          new THREE.MeshStandardMaterial({ color: shirtColors[i % shirtColors.length] })
+        );
+        torso.position.y = 0.76;
+
+        const legMat = new THREE.MeshStandardMaterial({ color: 0x1e293b });
+        const legL = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.46, 0.12), legMat);
+        legL.position.set(-0.09, 0.26, 0);
+        const legR = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.46, 0.12), legMat);
+        legR.position.set(0.09, 0.26, 0);
+
+        person.add(head, torso, legL, legR);
+        scene.add(person);
+
+        citizens.push({
+          group: person,
+          legL,
+          legR,
+          route,
+          progress: (i * 0.23) % 1,
+          dir: i % 2 === 0 ? 1 : -1,
+          phase: i * 1.4
+        });
+      }
+    }
+
+    /* =========================================================================
+       移動載具：外送餐車（可點擊加速 3.2 倍、工具列可特寫）
+       ========================================================================= */
+    let vehicleGroup = null;
+    if (CONFIG.vehicle.enabled) {
+      vehicleGroup = new THREE.Group();
+      const body = new THREE.Mesh(
+        new THREE.BoxGeometry(1.6, 0.9, 2.5),
+        new THREE.MeshStandardMaterial({ color: 0xf59e0b })
+      );
+      body.position.y = 0.7;
+      const cabin = new THREE.Mesh(
+        new THREE.BoxGeometry(1.45, 0.75, 1.1),
+        new THREE.MeshStandardMaterial({ color: 0xffffff })
+      );
+      cabin.position.set(0, 1.35, 0.45);
+      const box = new THREE.Mesh(
+        new THREE.BoxGeometry(1.4, 0.85, 1.2),
+        new THREE.MeshStandardMaterial({ color: 0xef4444 })
+      );
+      box.position.set(0, 1.4, -0.65);
+
+      const wheelMat = new THREE.MeshStandardMaterial({ color: 0x0f172a });
+      [
+        [-0.75, 0.28, 0.8],
+        [0.75, 0.28, 0.8],
+        [-0.75, 0.28, -0.8],
+        [0.75, 0.28, -0.8]
+      ].forEach(([wx, wy, wz]) => {
+        const w = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.2, 10), wheelMat);
+        w.rotation.z = Math.PI / 2;
+        w.position.set(wx, wy, wz);
+        vehicleGroup.add(w);
+      });
+
+      vehicleGroup.add(body, cabin, box);
+      vehicleGroup.traverse((c) => {
+        if (c.isMesh) {
+          c.userData.isVehicle = true;
+          clickTargets.push(c);
+        }
+      });
+      scene.add(vehicleGroup);
+    } else {
+      document.getElementById("btn-vehicle").style.display = "none";
+    }
+
+    /* =========================================================================
+       粒子特效：螢火蟲（140 顆）、主島噴泉水珠（70 顆）、海面水波環
+       ========================================================================= */
+    const fireflyCount = 140;
+    const fireflyGeo = new THREE.BufferGeometry();
+    const fireflyPos = new Float32Array(fireflyCount * 3);
+    const fireflyMeta = [];
+    for (let i = 0; i < fireflyCount; i++) {
+      const host = CONFIG.islands[i % CONFIG.islands.length];
+      const ang = Math.random() * Math.PI * 2;
+      const rad = Math.random() * (host.radius + 2);
+      const x = host.x + Math.cos(ang) * rad;
+      const y = 3.2 + Math.random() * 5.5;
+      const z = host.z + Math.sin(ang) * rad;
+      fireflyPos[i * 3] = x;
+      fireflyPos[i * 3 + 1] = y;
+      fireflyPos[i * 3 + 2] = z;
+      fireflyMeta.push({ baseX: x, baseY: y, baseZ: z, phase: Math.random() * Math.PI * 2 });
+    }
+    fireflyGeo.setAttribute("position", new THREE.BufferAttribute(fireflyPos, 3));
+    const fireflyMat = new THREE.PointsMaterial({
+      color: 0xfef08a,
+      size: 0.42,
+      transparent: true,
+      opacity: 0.85
+    });
+    const fireflyPoints = new THREE.Points(fireflyGeo, fireflyMat);
+    scene.add(fireflyPoints);
+
+    // 噴泉水珠（70 顆，依主島噴泉座標動態計算）
+    let fountainPoints = null;
+    const fountainParticles = [];
+    if (fountainOriginWorld && CONFIG.effects.fountain) {
+      const fCount = 70;
+      const fGeo = new THREE.BufferGeometry();
+      const fPos = new Float32Array(fCount * 3);
+      for (let i = 0; i < fCount; i++) {
+        const ang = Math.random() * Math.PI * 2;
+        const spd = 0.4 + Math.random() * 0.6;
+        fountainParticles.push({
+          t: Math.random(),
+          vx: Math.cos(ang) * spd,
+          vz: Math.sin(ang) * spd,
+          vy: 2.6 + Math.random() * 1.4
+        });
+        fPos[i * 3] = fountainOriginWorld.x;
+        fPos[i * 3 + 1] = fountainOriginWorld.y;
+        fPos[i * 3 + 2] = fountainOriginWorld.z;
+      }
+      fGeo.setAttribute("position", new THREE.BufferAttribute(fPos, 3));
+      const fMat = new THREE.PointsMaterial({
+        color: 0xbae6fd,
+        size: 0.28,
+        transparent: true,
+        opacity: 0.88
+      });
+      fountainPoints = new THREE.Points(fGeo, fMat);
+      scene.add(fountainPoints);
+    }
+
+    // 點擊海面擴散水波
+    const seaRipples = [];
+    function spawnSeaRipple(point) {
+      if (!state.fxEnabled || !CONFIG.effects.waterRipple) return;
+      const ring = new THREE.Mesh(
+        new THREE.RingGeometry(0.4, 0.75, 28),
+        new THREE.MeshBasicMaterial({
+          color: 0x7dd3fc,
+          transparent: true,
+          opacity: 0.85,
+          side: THREE.DoubleSide
+        })
+      );
+      ring.rotation.x = -Math.PI / 2;
+      ring.position.set(point.x, 0.12, point.z);
+      scene.add(ring);
+      seaRipples.push({ mesh: ring, born: performance.now() });
+    }
+
+    /* =========================================================================
+       Hover 與 Raycaster 點擊偵測
+       ========================================================================= */
+    const raycaster = new THREE.Raycaster();
+    const pointerNDC = new THREE.Vector2();
+
+    function updatePointerNDC(ev) {
+      const rect = renderer.domElement.getBoundingClientRect();
+      pointerNDC.x = ((ev.clientX - rect.left) / rect.width) * 2 - 1;
+      pointerNDC.y = -((ev.clientY - rect.top) / rect.height) * 2 + 1;
+    }
+
+    function setHoveredIsland(id) {
+      if (!state.fxEnabled || !CONFIG.effects.hover) id = null;
+      if (state.hoveredIslandId === id) return;
+      state.hoveredIslandId = id;
+      islandObjects.forEach((obj, key) => {
+        const active = key === id;
+        obj.badge.classList.toggle("hovered", active);
+      });
+      renderer.domElement.style.cursor = id ? "pointer" : "grab";
+    }
+
+    renderer.domElement.addEventListener("pointermove", (ev) => {
+      updatePointerNDC(ev);
+      if (state.isFlying || dialog.open) return;
+      raycaster.setFromCamera(pointerNDC, camera);
+      const hits = raycaster.intersectObjects(hoverTargets, false);
+      if (hits.length > 0 && hits[0].object.userData.islandId) {
+        setHoveredIsland(hits[0].object.userData.islandId);
+      } else {
+        setHoveredIsland(null);
+      }
+    });
+
+    renderer.domElement.addEventListener("pointerdown", (ev) => {
+      markUserActivity();
+      state.pointerDownPos = { x: ev.clientX, y: ev.clientY };
+    });
+
+    renderer.domElement.addEventListener("pointerup", (ev) => {
+      markUserActivity();
+      const dx = ev.clientX - state.pointerDownPos.x;
+      const dy = ev.clientY - state.pointerDownPos.y;
+      // 拖曳超過 5 像素不算點擊
+      if (Math.hypot(dx, dy) > 5) return;
+      if (state.isFlying) return;
+
+      updatePointerNDC(ev);
+      raycaster.setFromCamera(pointerNDC, camera);
+
+      const hits = raycaster.intersectObjects(clickTargets, false);
+      if (hits.length > 0) {
+        const hitObj = hits[0].object;
+        if (hitObj.userData.isVehicle && vehicleGroup) {
+          if (state.fxEnabled && CONFIG.effects.vehicleBoost) {
+            state.vehicleBoostUntil = performance.now() + CONFIG.vehicle.boostDurationMs;
+            setStatus("外送餐車啟動加速配送（3 秒內 3.2 倍速）！");
+          }
+          return;
+        }
+        if (hitObj.userData.islandId) {
+          focusIsland(hitObj.userData.islandId);
+          return;
+        }
+      }
+
+      const seaHits = raycaster.intersectObject(seaMesh, false);
+      if (seaHits.length > 0) {
+        spawnSeaRipple(seaHits[0].point);
+        setStatus("海面水波擴散中｜點擊任一島嶼可查看訂餐流程細節");
+      }
+    });
+
+    /* =========================================================================
+       運鏡飛行（1100 毫秒三次方緩動）與返回總覽
+       ========================================================================= */
+    function startCameraFlight(toPos, toTarget, openIslandId = null) {
+      state.isFlying = true;
+      state.flyStart = performance.now();
+      state.flyFromPos.copy(camera.position);
+      state.flyToPos.copy(toPos);
+      state.flyFromTarget.copy(controls.target);
+      state.flyToTarget.copy(toTarget);
+      state.pendingDialogIsland = openIslandId;
+      state.followVehicle = false;
+      document.getElementById("btn-vehicle").classList.remove("active");
+    }
+
+    function focusIsland(islandId) {
+      const obj = islandObjects.get(islandId);
+      if (!obj) return;
+      state.selectedIslandId = islandId;
+      const r = obj.cfg.radius;
+      const target = new THREE.Vector3(obj.cfg.x, 3.2, obj.cfg.z);
+      const camPos = new THREE.Vector3(obj.cfg.x + r * 1.35, 14 + r * 0.65, obj.cfg.z + r * 2.15);
+      setStatus(`鏡頭飛往：${obj.cfg.code} ${obj.cfg.name}`);
+      startCameraFlight(camPos, target, islandId);
+    }
+
+    function returnToOverview() {
+      if (dialog.open) dialog.close();
+      state.selectedIslandId = null;
+      setStatus("總覽模式：拖曳旋轉視角，點擊島嶼查看訂餐步驟");
+      startCameraFlight(overviewCamPos, overviewTarget, null);
+    }
+
+    /* =========================================================================
+       互動視窗與 6 種互動模式（全數使用安全 DOM API，不直接注入未轉義字串）
+       ========================================================================= */
+    function celebrate() {
+      if (!state.fxEnabled || !CONFIG.effects.confetti) return;
+      confettiLayer.replaceChildren();
+      const colors = ["#f59e0b", "#34d399", "#38bdf8", "#f472b6", "#fbbf24"];
+      for (let i = 0; i < 36; i++) {
+        const piece = document.createElement("span");
+        piece.className = "confetti-piece";
+        piece.style.left = "50%";
+        piece.style.top = "38%";
+        piece.style.background = colors[i % colors.length];
+        const angle = Math.random() * Math.PI * 2;
+        const dist = 70 + Math.random() * 170;
+        piece.style.setProperty("--dx", `${Math.cos(angle) * dist}px`);
+        piece.style.setProperty("--dy", `${Math.sin(angle) * dist - 20}px`);
+        confettiLayer.appendChild(piece);
+      }
+    }
+
+    function openIslandDialog(islandId) {
+      const obj = islandObjects.get(islandId);
+      if (!obj) return;
+      const cfg = obj.cfg;
+
+      dlgCode.textContent = cfg.category === "info" ? `說明島 ${cfg.code}` : `功能島 ${cfg.code}`;
+      dlgTitle.textContent = cfg.name;
+      dlgDesc.textContent = cfg.desc;
+      confettiLayer.replaceChildren();
+      dlgBody.replaceChildren();
+
+      // 顯示相連吊橋島嶼
+      const neighbors = [];
+      CONFIG.connections.forEach(([a, b]) => {
+        if (a === cfg.id && islandObjects.has(b)) neighbors.push(islandObjects.get(b).cfg.name);
+        if (b === cfg.id && islandObjects.has(a)) neighbors.push(islandObjects.get(a).cfg.name);
+      });
+      dlgRelated.textContent = neighbors.length ? `吊橋相連：${neighbors.join("、")}` : "";
+
+      if (cfg.mode === "infoOnly") {
+        dlgBody.style.display = "none";
+      } else {
+        dlgBody.style.display = "flex";
+        renderInteractiveMode(cfg, dlgBody);
+      }
+
+      if (!dialog.open) dialog.showModal();
+    }
+
+    function renderInteractiveMode(cfg, container) {
+      const data = cfg.modeData;
+
+      if (cfg.mode === "calculator") {
+        const row1 = document.createElement("div");
+        row1.className = "form-row";
+        const lbl1 = document.createElement("label");
+        lbl1.textContent = data.mainName;
+        const inp1 = document.createElement("input");
+        inp1.type = "number";
+        inp1.min = "0";
+        inp1.value = "1";
+        row1.append(lbl1, inp1);
+
+        const row2 = document.createElement("div");
+        row2.className = "form-row";
+        const lbl2 = document.createElement("label");
+        lbl2.textContent = data.drinkName;
+        const inp2 = document.createElement("input");
+        inp2.type = "number";
+        inp2.min = "0";
+        inp2.value = "1";
+        row2.append(lbl2, inp2);
+
+        const res = document.createElement("div");
+        res.className = "result-box";
+
+        function updateCalc() {
+          const q1 = Math.max(0, Math.floor(Number(inp1.value) || 0));
+          const q2 = Math.max(0, Math.floor(Number(inp2.value) || 0));
+          const total = q1 * data.mainPrice + q2 * data.drinkPrice;
+          if (q1 === 0 && q2 === 0) {
+            res.className = "result-box warn";
+            res.textContent = "提醒：目前品項數量皆為 0，請至少選擇 1 份主餐或飲品。";
+          } else {
+            res.className = "result-box ok";
+            res.textContent = `試算完成：主餐 ${q1} 份 ＋ 飲品 ${q2} 杯，範例總金額為 ${total} 元。`;
+          }
+        }
+        inp1.addEventListener("input", updateCalc);
+        inp2.addEventListener("input", updateCalc);
+        updateCalc();
+
+        container.append(row1, row2, res);
+      } else if (cfg.mode === "selectPair") {
+        const rowA = document.createElement("div");
+        rowA.className = "form-row";
+        const lblA = document.createElement("label");
+        lblA.textContent = data.labelA;
+        const selA = document.createElement("select");
+        data.optionsA.forEach((opt) => {
+          const o = document.createElement("option");
+          o.value = opt;
+          o.textContent = opt;
+          selA.appendChild(o);
+        });
+        rowA.append(lblA, selA);
+
+        const rowB = document.createElement("div");
+        rowB.className = "form-row";
+        const lblB = document.createElement("label");
+        lblB.textContent = data.labelB;
+        const selB = document.createElement("select");
+        data.optionsB.forEach((opt) => {
+          const o = document.createElement("option");
+          o.value = opt;
+          o.textContent = opt;
+          selB.appendChild(o);
+        });
+        rowB.append(lblB, selB);
+
+        const btnRow = document.createElement("div");
+        btnRow.className = "form-row";
+        const swapBtn = document.createElement("button");
+        swapBtn.type = "button";
+        swapBtn.className = "action-btn secondary";
+        swapBtn.textContent = "切換下一組搭配";
+        const checkBtn = document.createElement("button");
+        checkBtn.type = "button";
+        checkBtn.className = "action-btn";
+        checkBtn.textContent = "確認餐點客製化";
+        btnRow.append(swapBtn, checkBtn);
+
+        const res = document.createElement("div");
+        res.className = "result-box";
+        res.textContent = "請選擇主餐與飲品條件後按下確認。";
+
+        swapBtn.addEventListener("click", () => {
+          selA.selectedIndex = (selA.selectedIndex + 1) % selA.options.length;
+          selB.selectedIndex = (selB.selectedIndex + 1) % selB.options.length;
+        });
+
+        checkBtn.addEventListener("click", () => {
+          const key = `${selA.value}|${selB.value}`;
+          res.className = "result-box ok";
+          res.textContent = `【${selA.value} ＋ ${selB.value}】\n${data.rules[key] || data.defaultMsg}`;
+          celebrate();
+        });
+
+        container.append(rowA, rowB, btnRow, res);
+      } else if (cfg.mode === "conditionList") {
+        const row = document.createElement("div");
+        row.className = "form-row";
+        const lbl = document.createElement("label");
+        lbl.textContent = data.label;
+        const sel = document.createElement("select");
+        Object.keys(data.conditions).forEach((k) => {
+          const o = document.createElement("option");
+          o.value = k;
+          o.textContent = k;
+          sel.appendChild(o);
+        });
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "action-btn";
+        btn.textContent = "產生取餐提醒清單";
+        row.append(lbl, sel, btn);
+
+        const res = document.createElement("div");
+        res.className = "result-box";
+        res.textContent = "選擇時段情境後，可產生 3 筆取餐注意事項。";
+
+        btn.addEventListener("click", () => {
+          const items = data.conditions[sel.value] || [];
+          res.className = "result-box ok";
+          res.textContent = `已產生「${sel.value}」提醒清單：\n` + items.map((t, idx) => `${idx + 1}. ${t}`).join("\n");
+          celebrate();
+        });
+
+        container.append(row, res);
+      } else if (cfg.mode === "stepSim") {
+        const row = document.createElement("div");
+        row.className = "form-row";
+        const lbl = document.createElement("label");
+        lbl.textContent = data.label;
+        const sel = document.createElement("select");
+        data.options.forEach((opt) => {
+          const o = document.createElement("option");
+          o.value = opt;
+          o.textContent = opt;
+          sel.appendChild(o);
+        });
+        row.append(lbl, sel);
+
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "action-btn";
+        btn.textContent = data.confirmText;
+
+        const res = document.createElement("div");
+        res.className = "result-box";
+        res.textContent = "按下確認後將模擬結帳驗證（約 1 秒）。";
+
+        btn.addEventListener("click", () => {
+          btn.disabled = true;
+          res.className = "result-box";
+          res.textContent = `正在驗證「${sel.value}」交易授權，請稍候...`;
+          setTimeout(() => {
+            btn.disabled = false;
+            res.className = "result-box ok";
+            res.textContent = `${data.resultPrefix}\n付款方式：${sel.value}`;
+            celebrate();
+          }, 1000);
+        });
+
+        container.append(row, btn, res);
+      } else if (cfg.mode === "randomAssign") {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "action-btn";
+        btn.textContent = data.btnText;
+
+        const res = document.createElement("div");
+        res.className = "result-box";
+        res.textContent = "點擊按鈕模擬廚房煎台與飲品工站派單。";
+
+        btn.addEventListener("click", () => {
+          const pick = data.pool[Math.floor(Math.random() * data.pool.length)];
+          res.className = "result-box ok";
+          res.textContent = pick;
+          celebrate();
+        });
+
+        container.append(btn, res);
+      } else if (cfg.mode === "localLookup") {
+        let records = [];
+        try {
+          const raw = localStorage.getItem(data.storageKey);
+          records = raw ? JSON.parse(raw) : [...data.sampleSeed];
+        } catch (e) {
+          records = [...data.sampleSeed];
+        }
+
+        const row = document.createElement("div");
+        row.className = "form-row";
+        const inp = document.createElement("input");
+        inp.type = "text";
+        inp.placeholder = "輸入範例取餐號碼（如 BF-208）";
+        inp.value = "BF-208";
+
+        const queryBtn = document.createElement("button");
+        queryBtn.type = "button";
+        queryBtn.className = "action-btn";
+        queryBtn.textContent = "查詢進度";
+
+        const addBtn = document.createElement("button");
+        addBtn.type = "button";
+        addBtn.className = "action-btn secondary";
+        addBtn.textContent = "新增範例單";
+        row.append(inp, queryBtn, addBtn);
+
+        const res = document.createElement("div");
+        res.className = "result-box";
+        res.textContent = `目前範例單號：${records.map((r) => r.code).join("、")}`;
+
+        queryBtn.addEventListener("click", () => {
+          const code = inp.value.trim().toUpperCase();
+          const found = records.find((r) => r.code === code);
+          if (found) {
+            res.className = "result-box ok";
+            res.textContent = `查詢成功｜單號：${found.code}\n內容：${found.item}\n狀態：${found.status}`;
+            celebrate();
+          } else {
+            res.className = "result-box warn";
+            res.textContent = `查無範例單號「${code || "空白"}」，可試試 ${records.map((r) => r.code).join(" 或 ")}。`;
+          }
+        });
+
+        addBtn.addEventListener("click", () => {
+          const nextNum = 300 + records.length;
+          const newRec = {
+            code: `BF-${nextNum}`,
+            item: "火腿起司蛋堡 + 無糖綠茶（範例）",
+            status: "已完成建立，準備製作中"
+          };
+          records.push(newRec);
+          try {
+            localStorage.setItem(data.storageKey, JSON.stringify(records));
+          } catch (e) {}
+          inp.value = newRec.code;
+          res.className = "result-box ok";
+          res.textContent = `範例訂單已建立！新單號：${newRec.code}（${newRec.item}）`;
+          celebrate();
+        });
+
+        container.append(row, res);
+      }
+    }
+
+    /* 視窗關閉事件：叉叉、關閉鈕、點擊背景遮罩皆返回總覽 */
+    document.getElementById("dlg-close-x").addEventListener("click", returnToOverview);
+    document.getElementById("dlg-close-btn").addEventListener("click", returnToOverview);
+    dialog.addEventListener("click", (ev) => {
+      if (ev.target === dialog) returnToOverview();
+    });
+    dialog.addEventListener("cancel", (ev) => {
+      ev.preventDefault();
+      returnToOverview();
+    });
+
+    /* =========================================================================
+       工具列五顆按鈕綁定
+       ========================================================================= */
+    const btnVehicle = document.getElementById("btn-vehicle");
+    const btnPause = document.getElementById("btn-pause");
+    const btnDayNight = document.getElementById("btn-daynight");
+    const btnFx = document.getElementById("btn-fx");
+    const btnReset = document.getElementById("btn-reset");
+
+    btnVehicle.addEventListener("click", () => {
+      markUserActivity();
+      if (!vehicleGroup) return;
+      if (dialog.open) dialog.close();
+      state.followVehicle = !state.followVehicle;
+      btnVehicle.classList.toggle("active", state.followVehicle);
+      setStatus(state.followVehicle ? "鏡頭跟隨外送餐車移動中（點餐車可加速）" : "已取消跟隨餐車");
+    });
+
+    btnPause.addEventListener("click", () => {
+      markUserActivity();
+      state.paused = !state.paused;
+      btnPause.classList.toggle("active", state.paused);
+      btnPause.textContent = state.paused ? "恢復活動" : "暫停活動";
+      setStatus(state.paused ? "已暫停市民、餐車與粒子動畫" : "活動已恢復進行");
+    });
+
+    btnDayNight.addEventListener("click", () => {
+      markUserActivity();
+      state.isDay = !state.isDay;
+      document.body.classList.toggle("day-mode", state.isDay);
+      btnDayNight.textContent = state.isDay ? "切換夜晚" : "切換白天";
+      setStatus(state.isDay ? "已切換為白天海灣光影" : "已切換為夜晚海灣光影");
+    });
+
+    btnFx.addEventListener("click", () => {
+      markUserActivity();
+      state.fxEnabled = !state.fxEnabled;
+      btnFx.classList.toggle("active", state.fxEnabled);
+      btnFx.textContent = state.fxEnabled ? "特效：開" : "特效：關";
+      fireflyPoints.visible = state.fxEnabled && CONFIG.effects.fireflies;
+      if (fountainPoints) fountainPoints.visible = state.fxEnabled && CONFIG.effects.fountain;
+      if (!state.fxEnabled) {
+        setHoveredIsland(null);
+        confettiLayer.replaceChildren();
+      }
+      setStatus(state.fxEnabled ? "互動視覺特效已開啟" : "互動視覺特效已關閉");
+    });
+
+    btnReset.addEventListener("click", () => {
+      markUserActivity();
+      state.followVehicle = false;
+      btnVehicle.classList.remove("active");
+      returnToOverview();
+    });
+
+    /* =========================================================================
+       主動畫迴圈
+       ========================================================================= */
+    const targetBgColor = new THREE.Color();
+    const targetSeaColor = new THREE.Color();
+    let prevTime = performance.now();
+
+    function animate(now) {
+      requestAnimationFrame(animate);
+      const dt = Math.min(0.05, (now - prevTime) / 1000);
+      prevTime = now;
+      const elapsed = now / 1000;
+
+      // 1. 日夜漸變插值（每幀靠近 5%）
+      const modeTheme = state.isDay ? CONFIG.theme.day : CONFIG.theme.night;
+      targetBgColor.set(modeTheme.bg);
+      targetSeaColor.set(modeTheme.sea);
+      scene.background.lerp(targetBgColor, 0.05);
+      if (scene.fog) scene.fog.color.lerp(targetBgColor, 0.05);
+      seaMat.color.lerp(targetSeaColor, 0.05);
+      ambientLight.intensity += (modeTheme.ambient - ambientLight.intensity) * 0.05;
+      sunLight.intensity += (modeTheme.sun - sunLight.intensity) * 0.05;
+      moonLight.intensity += (modeTheme.moon - moonLight.intensity) * 0.05;
+
+      // 螢火蟲白天變淡
+      const targetFireflyOpacity = state.isDay ? 0.18 : 0.88;
+      fireflyMat.opacity += (targetFireflyOpacity - fireflyMat.opacity) * 0.05;
+
+      // 2. 相機飛行（1100 毫秒三次方緩動）
+      if (state.isFlying) {
+        const rawT = Math.min(1, (now - state.flyStart) / state.flyDuration);
+        const ease = 1 - Math.pow(1 - rawT, 3);
+        camera.position.lerpVectors(state.flyFromPos, state.flyToPos, ease);
+        controls.target.lerpVectors(state.flyFromTarget, state.flyToTarget, ease);
+        if (rawT >= 1) {
+          state.isFlying = false;
+          if (state.pendingDialogIsland) {
+            const idToOpen = state.pendingDialogIsland;
+            state.pendingDialogIsland = null;
+            openIslandDialog(idToOpen);
+          }
+        }
+      } else if (
+        CONFIG.effects.autoOrbit &&
+        state.fxEnabled &&
+        !state.paused &&
+        !dialog.open &&
+        !state.followVehicle &&
+        now - state.lastUserActionTime > 10000
+      ) {
+        // 10 秒無操作後自動緩慢環繞（速度 0.4）
+        const offset = camera.position.clone().sub(controls.target);
+        const rotAngle = 0.4 * dt * 0.35;
+        const cosA = Math.cos(rotAngle);
+        const sinA = Math.sin(rotAngle);
+        const nx = offset.x * cosA - offset.z * sinA;
+        const nz = offset.x * sinA + offset.z * cosA;
+        offset.x = nx;
+        offset.z = nz;
+        camera.position.copy(controls.target).add(offset);
+      }
+
+      // 3. Hover 光環與建築放大約 6%
+      islandObjects.forEach((obj, id) => {
+        const isHov = state.fxEnabled && CONFIG.effects.hover && state.hoveredIslandId === id;
+        const targetScale = isHov ? 1.06 : 1.0;
+        obj.building.scale.lerp(new THREE.Vector3(targetScale, targetScale, targetScale), 0.15);
+        const targetHaloOp = isHov ? 0.85 : 0.0;
+        obj.hoverHalo.material.opacity += (targetHaloOp - obj.hoverHalo.material.opacity) * 0.18;
+
+        // 燈塔光束與齒輪旋轉細節
+        if (!state.paused) {
+          if (obj.building.userData.beamPivot) {
+            obj.building.userData.beamPivot.rotation.y += dt * 1.1;
+          }
+          if (obj.building.userData.gearRing) {
+            obj.building.userData.gearRing.rotation.z += dt * 1.4;
+          }
+        }
+      });
+
+      // 4. 非暫停時的動態物件（市民、載具、帆船、海鷗、螢火蟲、噴泉）
+      if (!state.paused) {
+        // 市民沿吊橋行走
+        citizens.forEach((c) => {
+          c.progress += dt * CONFIG.citizens.speed * c.dir;
+          if (c.progress >= 1) {
+            c.progress = 1;
+            c.dir = -1;
+          } else if (c.progress <= 0) {
+            c.progress = 0;
+            c.dir = 1;
+          }
+          const pos = new THREE.Vector3().lerpVectors(c.route.start, c.route.end, c.progress);
+          pos.y += Math.sin(c.progress * Math.PI) * 0.14;
+          c.group.position.copy(pos);
+          const lookTarget = c.dir > 0 ? c.route.end : c.route.start;
+          c.group.lookAt(lookTarget.x, pos.y, lookTarget.z);
+
+          const swing = Math.sin(elapsed * 8 + c.phase) * 0.45;
+          c.legL.rotation.x = swing;
+          c.legR.rotation.x = -swing;
+        });
+
+        // 外送餐車沿外環水上高架軌跡移動
+        if (vehicleGroup) {
+          const isBoosted = now < state.vehicleBoostUntil;
+          const speedMult = isBoosted ? CONFIG.vehicle.boostMultiplier : 1;
+          state.vehicleAngle += dt * CONFIG.vehicle.baseSpeed * speedMult;
+          const vx = Math.cos(state.vehicleAngle) * CONFIG.vehicle.trackRadiusX;
+          const vz = Math.sin(state.vehicleAngle) * CONFIG.vehicle.trackRadiusZ;
+          const nextX = Math.cos(state.vehicleAngle + 0.03) * CONFIG.vehicle.trackRadiusX;
+          const nextZ = Math.sin(state.vehicleAngle + 0.03) * CONFIG.vehicle.trackRadiusZ;
+          vehicleGroup.position.set(vx, CONFIG.vehicle.y, vz);
+          vehicleGroup.lookAt(nextX, CONFIG.vehicle.y, nextZ);
+
+          if (state.followVehicle && !state.isFlying) {
+            controls.target.lerp(new THREE.Vector3(vx, 3.2, vz), 0.12);
+            camera.position.lerp(new THREE.Vector3(vx + 11, 10, vz + 14), 0.08);
+          }
+        }
+
+        // 帆船浮動
+        sailboats.forEach((b) => {
+          b.mesh.position.y = b.baseY + Math.sin(elapsed * 1.6 + b.phase) * 0.16;
+          b.mesh.rotation.z = Math.sin(elapsed * 1.2 + b.phase) * 0.04;
+        });
+
+        // 海鷗繞圈
+        seagulls.forEach((g) => {
+          g.angle += dt * g.speed;
+          g.group.position.set(
+            Math.cos(g.angle) * g.radius,
+            g.height + Math.sin(elapsed * 2 + g.angle) * 0.5,
+            Math.sin(g.angle) * g.radius
+          );
+          g.group.rotation.y = -g.angle;
+          const flap = Math.sin(elapsed * 9 + g.angle * 3) * 0.42;
+          g.leftWing.rotation.z = flap;
+          g.rightWing.rotation.z = -flap;
+        });
+
+        // 螢火蟲飄動
+        if (fireflyPoints.visible) {
+          const posAttr = fireflyGeo.attributes.position;
+          for (let i = 0; i < fireflyCount; i++) {
+            const m = fireflyMeta[i];
+            posAttr.setXYZ(
+              i,
+              m.baseX + Math.sin(elapsed * 0.9 + m.phase) * 0.9,
+              m.baseY + Math.cos(elapsed * 1.2 + m.phase) * 0.6,
+              m.baseZ + Math.sin(elapsed * 0.8 + m.phase * 1.3) * 0.9
+            );
+          }
+          posAttr.needsUpdate = true;
+        }
+
+        // 主島噴泉水珠
+        if (fountainPoints && fountainPoints.visible && fountainOriginWorld) {
+          const fAttr = fountainPoints.geometry.attributes.position;
+          for (let i = 0; i < fountainParticles.length; i++) {
+            const p = fountainParticles[i];
+            p.t += dt * 1.25;
+            if (p.t >= 1) p.t -= 1;
+            const px = fountainOriginWorld.x + p.vx * p.t * 1.5;
+            const py = fountainOriginWorld.y + p.vy * p.t - 3.6 * p.t * p.t;
+            const pz = fountainOriginWorld.z + p.vz * p.t * 1.5;
+            fAttr.setXYZ(i, px, Math.max(fountainOriginWorld.y, py), pz);
+          }
+          fAttr.needsUpdate = true;
+        }
+      }
+
+      // 5. 點擊海面水波擴散（約 1 秒內消失）
+      for (let i = seaRipples.length - 1; i >= 0; i--) {
+        const rip = seaRipples[i];
+        const age = (now - rip.born) / 1000;
+        if (age >= 1.0) {
+          scene.remove(rip.mesh);
+          rip.mesh.geometry.dispose();
+          rip.mesh.material.dispose();
+          seaRipples.splice(i, 1);
+        } else {
+          const scale = 1 + age * 6.5;
+          rip.mesh.scale.set(scale, scale, 1);
+          rip.mesh.material.opacity = 0.85 * (1 - age);
+        }
+      }
+
+      controls.update();
+      renderer.render(scene, camera);
+
+      // 6. 投影 3D 島嶼標籤至螢幕座標
+      const w = viewportWrap.clientWidth;
+      const h = viewportWrap.clientHeight;
+      islandObjects.forEach((obj) => {
+        const proj = obj.labelWorldPos.clone().project(camera);
+        if (proj.z > 1) {
+          obj.badge.style.display = "none";
+        } else {
+          obj.badge.style.display = "inline-flex";
+          const sx = (proj.x * 0.5 + 0.5) * w;
+          const sy = (-proj.y * 0.5 + 0.5) * h;
+          obj.badge.style.left = `${sx}px`;
+          obj.badge.style.top = `${sy}px`;
+        }
+      });
+    }
+
+    window.addEventListener("resize", () => {
+      const w = viewportWrap.clientWidth;
+      const h = viewportWrap.clientHeight;
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h);
+    });
+
+    requestAnimationFrame(animate);
+  </script>
+</body>
+</html>
